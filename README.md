@@ -15,4 +15,6 @@ Sections: modes and saving, moving, editing, search, files (NvChad), windows, te
 
 Answer `y` to add the marketplace, then pick a scope.
 
+The pane has a search box and a button that shows every key again.
+
 The old name, `/vim`, still works.

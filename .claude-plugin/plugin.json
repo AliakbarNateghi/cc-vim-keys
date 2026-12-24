@@ -1,6 +1,6 @@
 {
   "name": "vim-keys",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Vim: a beginner cheat sheet for Neovim + NvChad keys; add a word to filter it",
   "author": { "name": "AliakbarNateghi" },
   "license": "MIT",

@@ -1,6 +1,8 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
+import { kit } from './kit'
+
 const PANE = 'vim-keys'
 const TITLE = 'Vim'
 const filter = atom({ plugin: 'vim-keys', key: 'filter' } as const, '')
@@ -62,15 +64,12 @@ export const SHEET: [string, [string, string][]][] = [
   ]],
 ]
 
-// Section headers (h) and key lines; a word keeps only the lines containing it.
-export function lines(word: string): { text: string; h?: boolean }[] {
+/** Sections with only the keys that hold the word; a section with none is left out. */
+export function found(word: string): typeof SHEET {
   const w = word.trim().toLowerCase()
-  return SHEET.flatMap(([title, rows]) => {
-    const hits = rows
-      .map(([key, what]) => `${key.padEnd(13)} ${what}`)
-      .filter(line => line.toLowerCase().includes(w))
-    return hits.length ? [{ text: title, h: true }, ...hits.map(text => ({ text }))] : []
-  })
+  return SHEET
+    .map(([title, rows]): (typeof SHEET)[number] => [title, rows.filter(([key, what]) => `${key} ${what}`.toLowerCase().includes(w))])
+    .filter(([, rows]) => rows.length > 0)
 }
 
 export const register: Register = on => {
@@ -92,19 +91,41 @@ export const register: Register = on => {
       return { text: 'Vim closed.' }
     }
     await update($, filter, () => word)
-    await $.ui.open({ id: PANE, title: TITLE })
+    await $.ui.open({ id: PANE, title: TITLE, columns: 50 })
     return { text: word ? `Vim filtered by "${word}".` : 'Vim opened.' }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Text } = $.ui.resolve(e)
+    const table = $.ui.resolve(e)
+    const { Box, Text, Button, Input } = table
+    const isTerminal = e.surface === 'terminal'
+    const k = kit(table, e.surface)
     const word = await read($, filter)
-    const shown = lines(word)
+    if (e.props.placement === 'widget') return k.glance([], word ? `Showing "${word}"` : 'Vim keys')
+    const shown = found(word)
     return (
-      <Box flexDirection="column">
-        {word && <Text dimColor>filter: {word}</Text>}
-        {shown.length === 0 && <Text dimColor>No key matches "{word}".</Text>}
-        {shown.map(l => (l.h ? <Text bold>{l.text}</Text> : <Text>{l.text}</Text>))}
+      <Box flexDirection="column" gap={k.gap}>
+        <Box flexDirection="row" gap={isTerminal ? 1 : 'xs'}>
+          <Input
+            key="filter"
+            placeholder="Find a key, such as buffer or save"
+            submitLabel="Find"
+            value={word}
+            onSubmit={text => update($, filter, () => text.trim())}
+          />
+          {word !== '' && <Button key="clear" label="Show all" dimColor onPress={() => update($, filter, () => '')} />}
+        </Box>
+        {shown.length === 0 && k.empty(`No key matches "${word}".`)}
+        {shown.map(([title, rows]) =>
+          k.section(title, rows.length, rows.map(([key, what]) => (
+            <Box key={`${title}-${key}`} flexDirection="row" gap={isTerminal ? 1 : 'sm'}>
+              <Box width={isTerminal ? 14 : '35%'} flexShrink={0}>
+                <Text weight="semibold" color="suggestion">{key}</Text>
+              </Box>
+              <Text wrap="wrap">{what}</Text>
+            </Box>
+          ))),
+        )}
       </Box>
     )
   })
