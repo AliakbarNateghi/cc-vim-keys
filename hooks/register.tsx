@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 const PANE = 'vim-keys'
-const TITLE = 'Vim / NvChad keys'
+const TITLE = 'Vim'
 const filter = atom({ plugin: 'vim-keys', key: 'filter' } as const, '')
 
 // Checked against NvChad v2.5 lua/nvchad/mappings.lua. Leader = Space.
@@ -76,23 +76,24 @@ export function lines(word: string): { text: string; h?: boolean }[] {
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
-      name: 'vim',
-      description: 'Toggle the Vim / NvChad keys pane; /vim <word> filters it',
+      name: 'mod-vim',
+      aliases: ['vim'],
+      description: 'Vim: Neovim and NvChad key cheat sheet. Add a word to filter it',
       argumentHint: '[word]',
     })
     return next(e)
   })
 
-  on('command.run', { command: 'vim' }, async ($, e) => {
+  on('command.run', { command: 'mod-vim' }, async ($, e) => {
     const word = e.args.trim()
     const isOpen = (await $.ui.panes()).some(p => p.id === PANE)
     if (!word && isOpen) {
       await $.ui.close({ id: PANE })
-      return { text: 'Vim keys pane closed.' }
+      return { text: 'Vim closed.' }
     }
     await update($, filter, () => word)
     await $.ui.open({ id: PANE, title: TITLE })
-    return { text: word ? `Vim keys filtered by "${word}".` : 'Vim keys pane opened.' }
+    return { text: word ? `Vim filtered by "${word}".` : 'Vim opened.' }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
